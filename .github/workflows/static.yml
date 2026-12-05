@@ -1,0 +1,46 @@
+name: Publish Lit Studio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - lit-studio-site.zip
+      - .github/workflows/static.yml
+  workflow_dispatch:
+
+concurrency:
+  group: lit-studio-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Extract the verified Lit Studio site
+        run: |
+          unzip -q lit-studio-site.zip -d _site
+          test -f _site/index.html
+          test -f _site/runtime/pyodide.asm.wasm
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
